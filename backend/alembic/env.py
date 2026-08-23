@@ -13,6 +13,7 @@ from app.models.task import Task
 from app.models.agent import Agent
 from app.models.execution import Execution
 from app.models.document import Document
+from app.models.document_chunk import DocumentChunk
 from app.core.config import settings
 
 

@@ -15,7 +15,7 @@ class Execution(Base):
     )
 
     task_id: Mapped[int] = mapped_column(
-        ForeignKey("tasks.id"),
+        ForeignKey("tasks.id", ondelete="CASCADE"),
         nullable=False,
     )
 

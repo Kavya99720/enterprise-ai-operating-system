@@ -1,18 +1,46 @@
-# Virtual Environment
+# ================================
+# Python
+# ================================
 venv/
-
-# Python cache
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
 
-# Environment variables
+# ================================
+# Environment / Secrets
+# ================================
 .env
+.env.*
+!.env.example
 
-# VS Code settings
+# ================================
+# IDE / OS
+# ================================
 .vscode/
-
-# System files
+.idea/
 .DS_Store
-# Uploaded document storage
+Thumbs.db
+
+# ================================
+# Uploaded documents
+# ================================
 backend/storage/documents/*
 !backend/storage/documents/.gitkeep
+
+# ================================
+# Frontend
+# ================================
+frontend/node_modules/
+frontend/dist/
+
+# ================================
+# Local inspection / test artifacts
+# ================================
+current_project_inspection.txt
+execution_test.json
+rag_test_document.txt
+test-rag-document.txt
+test_enterprise_ai.txt

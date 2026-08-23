@@ -11,6 +11,8 @@ def test_health_endpoint():
 
     assert response.status_code == 200
     assert response.json()["status"] == "healthy"
+
+
 def test_root_endpoint():
     response = client.get("/")
 
@@ -19,6 +21,8 @@ def test_root_endpoint():
 
     assert data["message"] == "Enterprise AI Operating System is running"
     assert "environment" in data
+
+
 def test_create_and_get_task(client):
     create_response = client.post(
         "/api/v1/tasks",
@@ -42,6 +46,8 @@ def test_create_and_get_task(client):
 
     assert get_response.status_code == 200
     assert get_response.json()["id"] == task_id
+
+
 def test_update_and_delete_task(client):
     create_response = client.post(
         "/api/v1/tasks",
@@ -76,6 +82,8 @@ def test_update_and_delete_task(client):
     get_response = client.get(f"/api/v1/tasks/{task_id}")
 
     assert get_response.status_code == 404
+
+
 def test_agent_crud(client):
     create_response = client.post(
         "/api/v1/agents",
@@ -118,13 +126,15 @@ def test_agent_crud(client):
 
     final_response = client.get(f"/api/v1/agents/{agent_id}")
     assert final_response.status_code == 404
+
+
 def test_execute_task_success(client, monkeypatch):
     from app.services import execution_service
 
     monkeypatch.setattr(
         execution_service,
         "run_agent",
-        lambda agent, task: "Integration test execution result",
+        lambda agent, task, prompt=None: "Integration test execution result",
     )
 
     agent_response = client.post(
@@ -165,13 +175,15 @@ def test_execute_task_success(client, monkeypatch):
     assert execution["status"] == "completed"
     assert execution["result"] == "Integration test execution result"
     assert execution["execution_id"] is not None
+
+
 def test_execution_retrieval_and_list(client, monkeypatch):
     from app.services import execution_service
 
     monkeypatch.setattr(
         execution_service,
         "run_agent",
-        lambda agent, task: "Stored execution result",
+        lambda agent, task, prompt=None: "Stored execution result",
     )
 
     agent_response = client.post(
@@ -182,6 +194,7 @@ def test_execution_retrieval_and_list(client, monkeypatch):
             "capabilities": "testing",
         },
     )
+
     assert agent_response.status_code == 201
     agent_id = agent_response.json()["id"]
 
@@ -193,18 +206,21 @@ def test_execution_retrieval_and_list(client, monkeypatch):
             "agent_id": agent_id,
         },
     )
+
     assert task_response.status_code == 201
     task_id = task_response.json()["id"]
 
     run_response = client.post(
         f"/api/v1/execution/tasks/{task_id}"
     )
+
     assert run_response.status_code == 201
     execution_id = run_response.json()["execution_id"]
 
     get_response = client.get(
         f"/api/v1/execution/{execution_id}"
     )
+
     assert get_response.status_code == 200
     assert get_response.json()["id"] == execution_id
     assert get_response.json()["status"] == "completed"
@@ -214,6 +230,7 @@ def test_execution_retrieval_and_list(client, monkeypatch):
         "/api/v1/execution",
         params={"task_id": task_id},
     )
+
     assert list_response.status_code == 200
 
     data = list_response.json()

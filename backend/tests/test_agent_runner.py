@@ -69,6 +69,6 @@ def test_run_agent_handles_missing_capabilities(monkeypatch):
 
     assert result == "Test provider response"
     assert provider.received_prompt is not None
-    assert "capabilities are: not specified" in provider.received_prompt
+    assert "Capabilities: not specified" in provider.received_prompt
     assert "Research AI trends" in provider.received_prompt
     assert "No description provided." in provider.received_prompt

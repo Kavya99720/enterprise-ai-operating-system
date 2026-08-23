@@ -1,7 +1,10 @@
 from sqlalchemy.orm import Session
 
+from app.repositories import document_chunk_repository
 from app.repositories import document_repository
 from app.schemas.document import DocumentCreate
+from app.services.embedding_service import generate_embeddings
+from app.utils.document_chunking import chunk_text
 from app.utils.document_extraction import extract_text_from_bytes
 from app.utils.file_storage import save_document_file
 from app.utils.file_validation import validate_document_filename
@@ -53,12 +56,30 @@ def create_document_from_file(
             content,
         )
 
-        return document_repository.update_document(
+        document = document_repository.update_document(
+            db,
+            document,
+            extracted_text=extracted_text,
+        )
+
+        chunks = chunk_text(extracted_text)
+
+        embeddings = generate_embeddings(chunks)
+
+        document_chunk_repository.create_chunks(
+            db,
+            document.id,
+            chunks,
+            embeddings,
+        )
+
+        document = document_repository.update_document(
             db,
             document,
             status="processed",
-            extracted_text=extracted_text,
         )
+
+        return document
 
     except Exception:
         document_repository.update_document(

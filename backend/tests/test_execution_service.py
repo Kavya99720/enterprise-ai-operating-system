@@ -86,8 +86,23 @@ def test_execute_task_success(monkeypatch):
 
     monkeypatch.setattr(
         execution_service,
+        "build_context",
+        lambda db, query, top_k=5: (
+            "[Source 1 | Similarity: 0.9500]\n"
+            "The top products are Product A and Product B."
+        ),
+    )
+
+    captured_prompt = {}
+
+    def fake_run_agent(agent, task, prompt=None):
+        captured_prompt["prompt"] = prompt
+        return "Sales analysis completed."
+
+    monkeypatch.setattr(
+        execution_service,
         "run_agent",
-        lambda agent, task: "Sales analysis completed.",
+        fake_run_agent,
     )
 
     result = execution_service.execute_task(
@@ -106,6 +121,13 @@ def test_execute_task_success(monkeypatch):
     assert execution.status == "completed"
     assert execution.result == "Sales analysis completed."
     assert execution.completed_at is not None
+
+    assert captured_prompt["prompt"] is not None
+    assert "Analyze sales data" in captured_prompt["prompt"]
+    assert "Find the top products." in captured_prompt["prompt"]
+    assert "Product A and Product B" in captured_prompt["prompt"]
+    assert "source of truth" in captured_prompt["prompt"]
+    assert "Do not invent" in captured_prompt["prompt"]
 
 
 def test_execute_task_handles_agent_failure(monkeypatch):
@@ -188,7 +210,13 @@ def test_execute_task_handles_agent_failure(monkeypatch):
         update_task,
     )
 
-    def failing_run_agent(agent, task):
+    monkeypatch.setattr(
+        execution_service,
+        "build_context",
+        lambda db, query, top_k=5: "",
+    )
+
+    def failing_run_agent(agent, task, prompt=None):
         raise RuntimeError("LLM provider request failed")
 
     monkeypatch.setattr(

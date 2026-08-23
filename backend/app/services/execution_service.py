@@ -6,6 +6,45 @@ from app.agents.agent_runner import run_agent
 from app.repositories import execution_repository
 from app.repositories import task_repository
 from app.services.agent_selector import select_agent
+from app.services.rag_service import build_context, build_rag_prompt
+
+
+def _build_execution_prompt(
+    task,
+    context: str,
+) -> str:
+    question = task.title
+
+    if task.description:
+        question = f"{task.title}\n\n{task.description}"
+
+    context = context.strip() if context else ""
+
+    if context:
+        return build_rag_prompt(
+            question=question,
+            context=context,
+        )
+
+    return (
+        "You are an enterprise AI agent executing a user task.\n\n"
+        "TASK:\n"
+        f"{question}\n\n"
+        "INSTRUCTIONS:\n"
+        "Complete the task using the task title, description, and your "
+        "assigned agent role.\n"
+        "Provide a useful, direct, and actionable answer.\n"
+        "Do not claim that the answer cannot be determined merely because "
+        "no document context was retrieved.\n"
+        "If the task asks for planning, create a structured plan.\n"
+        "If the task asks for analysis, perform the analysis.\n"
+        "If the task asks for summarization, summarize the supplied task "
+        "information.\n"
+        "If the task asks for execution-oriented steps, provide clear "
+        "actionable steps.\n"
+        "Do not invent specific facts that are not present in the task.\n\n"
+        "Answer:"
+    )
 
 
 def execute_task(
@@ -74,9 +113,26 @@ def execute_task(
     )
 
     try:
+        question = task.title
+
+        if task.description:
+            question = f"{task.title}\n\n{task.description}"
+
+        context = build_context(
+            db=db,
+            query=question,
+            top_k=5,
+        )
+
+        execution_prompt = _build_execution_prompt(
+            task=task,
+            context=context,
+        )
+
         result = run_agent(
             agent=agent,
             task=task,
+            prompt=execution_prompt,
         )
 
         completed_at = datetime.now(timezone.utc)
