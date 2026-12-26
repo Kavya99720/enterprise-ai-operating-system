@@ -4,6 +4,12 @@ from app.agents.providers.base import LLMProvider
 from app.agents.providers.factory import get_llm_provider
 from app.models.agent import Agent
 from app.models.task import Task
+from app.services.agent_roles import (
+    EXECUTION,
+    PLANNER,
+    RESEARCH,
+    agent_type,
+)
 
 
 def get_provider() -> LLMProvider:
@@ -11,16 +17,9 @@ def get_provider() -> LLMProvider:
 
 
 def _get_role_instructions(agent: Agent) -> str:
-    agent_name = (agent.name or "").lower()
-    agent_role = (agent.role or "").lower()
-    capabilities = (agent.capabilities or "").lower()
+    kind = agent_type(agent)
 
-    if (
-        "research" in agent_name
-        or "research" in agent_role
-        or "research" in capabilities
-        or "rag" in capabilities
-    ):
+    if kind == RESEARCH:
         return (
             "You are operating as the Research Agent. "
             "Focus on research, evidence gathering, document retrieval, "
@@ -30,13 +29,7 @@ def _get_role_instructions(agent: Agent) -> str:
             "grounded context."
         )
 
-    if (
-        "planner" in agent_name
-        or "planning" in agent_role
-        or "planning" in capabilities
-        or "workflow" in capabilities
-        or "orchestration" in capabilities
-    ):
+    if kind == PLANNER:
         return (
             "You are operating as the Task Planner Agent. "
             "Focus on planning, workflow design, task decomposition, "
@@ -45,13 +38,7 @@ def _get_role_instructions(agent: Agent) -> str:
             "claim grounded in that context."
         )
 
-    if (
-        "execution" in agent_name
-        or "executor" in agent_role
-        or "analysis" in capabilities
-        or "task execution" in capabilities
-        or "summarization" in capabilities
-    ):
+    if kind == EXECUTION:
         return (
             "You are operating as the Task Execution Agent. "
             "Focus on analysis, execution-oriented reasoning, "

@@ -113,3 +113,63 @@ def test_retrieve_rejects_invalid_top_k(db_session):
         assert False
     except ValueError as exc:
         assert str(exc) == "top_k must be greater than zero."
+
+def test_min_score_filters_low_scoring_chunks(db_session, monkeypatch):
+    document = Document(
+        filename="cutoff.txt",
+        file_type=".txt",
+        storage_path="test/cutoff.txt",
+        status="processed",
+    )
+
+    db_session.add(document)
+    db_session.commit()
+    db_session.refresh(document)
+
+    db_session.add_all(
+        [
+            DocumentChunk(
+                document_id=document.id,
+                chunk_index=0,
+                content="close",
+                embedding=[1.0, 0.0],
+            ),
+            DocumentChunk(
+                document_id=document.id,
+                chunk_index=1,
+                content="far",
+                embedding=[0.0, 1.0],
+            ),
+        ]
+    )
+    db_session.commit()
+
+    monkeypatch.setattr(
+        "app.services.retrieval_service.generate_embedding",
+        lambda query: [1.0, 0.0],
+    )
+
+    results = retrieve_similar_chunks(
+        db_session,
+        "anything",
+        top_k=5,
+        min_score=0.5,
+    )
+
+    assert [r["chunk"].content for r in results] == ["close"]
+
+
+def test_query_prefix_is_added_only_when_requested(db_session, monkeypatch):
+    seen = []
+
+    monkeypatch.setattr(
+        "app.services.retrieval_service.generate_embedding",
+        lambda query: seen.append(query) or [1.0, 0.0],
+    )
+
+    retrieve_similar_chunks(db_session, "question", use_query_prefix=False)
+    retrieve_similar_chunks(db_session, "question", use_query_prefix=True)
+
+    assert seen[0] == "question"
+    assert seen[1].endswith("question")
+    assert seen[1] != "question"

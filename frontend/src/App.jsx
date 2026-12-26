@@ -1,7 +1,21 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 
-const API = "http://127.0.0.1:8000/api/v1";
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api/v1";
+
+// Local use only: a key placed in a frontend build is visible to anyone who
+// can load the page, so it is not a secret.
+const API_KEY = import.meta.env.VITE_API_KEY || "";
+
+function apiFetch(url, options = {}) {
+  const headers = { ...(options.headers || {}) };
+
+  if (API_KEY) {
+    headers["X-API-Key"] = API_KEY;
+  }
+
+  return fetch(url, { ...options, headers });
+}
 
 function App() {
   const [activePage, setActivePage] = useState("dashboard");
@@ -12,7 +26,6 @@ function App() {
 
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState("info");
 
   const [taskTitle, setTaskTitle] = useState("");
   const [taskDescription, setTaskDescription] = useState("");
@@ -32,34 +45,40 @@ function App() {
   const [ragAnswer, setRagAnswer] = useState("");
   const [ragLoading, setRagLoading] = useState(false);
 
-  async function fetchData() {
-    try {
-      setLoading(true);
+  // State is only set inside promise callbacks, so the mount effect can call
+  // this without setting state synchronously.
+  function fetchData() {
+    return Promise.all([
+      apiFetch(`${API}/tasks`),
+      apiFetch(`${API}/agents`),
+      apiFetch(`${API}/execution`),
+      apiFetch(`${API}/documents`),
+    ])
+      .then(async ([taskRes, agentRes, executionRes, documentRes]) => {
+        if (
+          !taskRes.ok ||
+          !agentRes.ok ||
+          !executionRes.ok ||
+          !documentRes.ok
+        ) {
+          throw new Error("Unable to load backend data.");
+        }
 
-      const [taskRes, agentRes, executionRes, documentRes] =
-        await Promise.all([
-          fetch(`${API}/tasks`),
-          fetch(`${API}/agents`),
-          fetch(`${API}/execution`),
-          fetch(`${API}/documents`),
-        ]);
+        setTasks(await taskRes.json());
+        setAgents(await agentRes.json());
 
-      if (!taskRes.ok || !agentRes.ok || !executionRes.ok || !documentRes.ok) {
-        throw new Error("Unable to load backend data.");
-      }
+        const executionData = await executionRes.json();
+        setExecutions(executionData.executions || executionData || []);
 
-      setTasks(await taskRes.json());
-      setAgents(await agentRes.json());
+        setDocuments(await documentRes.json());
+      })
+      .catch((error) => setMessage(error.message))
+      .finally(() => setLoading(false));
+  }
 
-      const executionData = await executionRes.json();
-      setExecutions(executionData.executions || executionData || []);
-
-      setDocuments(await documentRes.json());
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setLoading(false);
-    }
+  function refreshData() {
+    setLoading(true);
+    return fetchData();
   }
 
   useEffect(() => {
@@ -75,7 +94,7 @@ function App() {
     }
 
     try {
-      const response = await fetch(`${API}/tasks`, {
+      const response = await apiFetch(`${API}/tasks`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -97,7 +116,7 @@ function App() {
       setTaskDescription("");
       setSelectedAgent("");
       setMessage("Task created successfully.");
-      await fetchData();
+      await refreshData();
     } catch (error) {
       setMessage(error.message);
     }
@@ -127,7 +146,7 @@ function App() {
     try {
       setTaskActionLoading(taskId);
 
-      const response = await fetch(`${API}/tasks/${taskId}`, {
+      const response = await apiFetch(`${API}/tasks/${taskId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -148,7 +167,7 @@ function App() {
 
       cancelEditingTask();
       setMessage("Task updated successfully.");
-      await fetchData();
+      await refreshData();
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -168,7 +187,7 @@ function App() {
     try {
       setTaskActionLoading(taskId);
 
-      const response = await fetch(`${API}/tasks/${taskId}`, {
+      const response = await apiFetch(`${API}/tasks/${taskId}`, {
         method: "DELETE",
       });
 
@@ -182,7 +201,7 @@ function App() {
       }
 
       setMessage("Task deleted successfully.");
-      await fetchData();
+      await refreshData();
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -195,7 +214,7 @@ function App() {
       setTaskActionLoading(taskId);
       setMessage("Executing task...");
 
-      const response = await fetch(`${API}/execution/tasks/${taskId}`, {
+      const response = await apiFetch(`${API}/execution/tasks/${taskId}`, {
         method: "POST",
       });
 
@@ -206,7 +225,7 @@ function App() {
       }
 
       setMessage("Task executed successfully.");
-      await fetchData();
+      await refreshData();
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -223,7 +242,7 @@ function App() {
     }
 
     try {
-      const response = await fetch(`${API}/agents`, {
+      const response = await apiFetch(`${API}/agents`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -245,7 +264,7 @@ function App() {
       setAgentRole("");
       setAgentCapabilities("");
       setMessage("Agent created successfully.");
-      await fetchData();
+      await refreshData();
     } catch (error) {
       setMessage(error.message);
     }
@@ -262,7 +281,7 @@ function App() {
     try {
       setMessage("Uploading document...");
 
-      const response = await fetch(`${API}/documents/upload`, {
+      const response = await apiFetch(`${API}/documents/upload`, {
         method: "POST",
         body: formData,
       });
@@ -274,7 +293,7 @@ function App() {
       }
 
       setMessage(`Document "${file.name}" uploaded successfully.`);
-      await fetchData();
+      await refreshData();
     } catch (error) {
       setMessage(error.message);
     }
@@ -294,7 +313,7 @@ function App() {
     setRagAnswer("");
 
     try {
-      const taskResponse = await fetch(`${API}/tasks`, {
+      const taskResponse = await apiFetch(`${API}/tasks`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -312,7 +331,7 @@ function App() {
 
       const task = await taskResponse.json();
 
-      const executionResponse = await fetch(
+      const executionResponse = await apiFetch(
         `${API}/execution/tasks/${task.id}`,
         {
           method: "POST",
@@ -329,7 +348,7 @@ function App() {
 
       setRagAnswer(execution.result || "No answer returned.");
       setMessage("RAG answer generated successfully.");
-      await fetchData();
+      await refreshData();
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -876,13 +895,13 @@ function App() {
             <strong>AI Operations Center</strong>
           </div>
 
-          <button className="refresh-button" onClick={fetchData}>
+          <button className="refresh-button" onClick={refreshData}>
             ↻ Refresh
           </button>
         </header>
 
         {message && (
-          <div className={`notification notification-${messageType}`}>
+          <div className="notification notification-info">
             <span>{message}</span>
             <button onClick={() => setMessage("")}>×</button>
           </div>

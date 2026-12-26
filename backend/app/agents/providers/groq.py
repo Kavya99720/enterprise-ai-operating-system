@@ -14,7 +14,11 @@ class GroqProvider(LLMProvider):
                 "GROQ_API_KEY is not configured."
             )
 
-        self.client = Groq(api_key=settings.GROQ_API_KEY)
+        self.client = Groq(
+            api_key=settings.GROQ_API_KEY,
+            timeout=settings.LLM_TIMEOUT_SECONDS,
+            max_retries=settings.LLM_MAX_RETRIES,
+        )
 
     def generate(
         self,

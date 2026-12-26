@@ -1,0 +1,13 @@
+RouteBeacon RB-200 Troubleshooting Guide
+
+No satellite fix. Move the vehicle outdoors, away from tall buildings, and wait up to 10 minutes. If the green LED still does not turn solid, check that the unit is not mounted behind a metal panel.
+
+No cellular connection. Check that the SIM card is seated correctly with the gold contacts facing down. Confirm that the SIM plan is active in the portal. A blinking blue LED confirms a connection.
+
+Solid red LED. Power the unit off by removing the fuse for 30 seconds, then restore power. If the red LED returns, record the 8-character error code shown in the portal and contact support.
+
+Battery draining quickly. The backup battery is only a short-term reserve. If the vehicle battery drains, check that the orange wire is connected to the ignition line and not to the constant supply.
+
+Factory reset. Hold the reset pin for 12 seconds until the LED flashes white three times. A factory reset deletes the stored position records and the custom reporting interval.
+
+Firmware. Firmware updates are delivered over the air at night. The current stable version is 4.2.

@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
+from app.core.exceptions import DocumentError, DocumentTooLargeError
 from app.schemas.document import DocumentCreate, DocumentResponse
 from app.services import document_service
 
@@ -10,6 +12,38 @@ router = APIRouter(
     prefix="/documents",
     tags=["Documents"],
 )
+
+READ_CHUNK_BYTES = 64 * 1024
+
+
+async def _read_limited(file: UploadFile) -> bytes:
+    """Read the upload in chunks and stop as soon as the limit is passed.
+
+    Note: the web framework may already have spooled the upload to a
+    temporary file before this runs, so this protects application memory,
+    not temporary disk space.
+    """
+    limit = settings.MAX_UPLOAD_BYTES
+    parts: list[bytes] = []
+    total = 0
+
+    while True:
+        part = await file.read(READ_CHUNK_BYTES)
+
+        if not part:
+            break
+
+        total += len(part)
+
+        if total > limit:
+            raise DocumentTooLargeError(
+                f"The file is larger than the {limit // (1024 * 1024)} MB "
+                "limit."
+            )
+
+        parts.append(part)
+
+    return b"".join(parts)
 
 
 @router.post(
@@ -43,13 +77,19 @@ async def upload_document(
         )
 
     try:
-        content = await file.read()
+        content = await _read_limited(file)
 
         return document_service.create_document_from_file(
             db,
             file.filename,
             content,
         )
+
+    except DocumentError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=str(exc),
+        ) from exc
 
     except ValueError as exc:
         raise HTTPException(

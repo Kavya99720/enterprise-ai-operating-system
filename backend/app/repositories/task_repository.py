@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.models.task import Task
@@ -70,3 +70,37 @@ def delete_task(
 ) -> None:
     db.delete(task)
     db.commit()
+
+
+def claim_task_for_execution(
+    db: Session,
+    task: Task,
+    agent_id: int,
+) -> bool:
+    """Atomically move a task to "running" and assign its agent.
+
+    The conditional UPDATE succeeds for exactly one caller, even when two
+    requests arrive at the same moment. Returns False if the task is already
+    running or completed.
+    """
+    statement = (
+        update(Task)
+        .where(
+            Task.id == task.id,
+            Task.status.notin_(["running", "completed"]),
+        )
+        .values(
+            status="running",
+            agent_id=agent_id,
+        )
+    )
+
+    result = db.execute(statement)
+    db.commit()
+
+    if result.rowcount != 1:
+        db.refresh(task)
+        return False
+
+    db.refresh(task)
+    return True

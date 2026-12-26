@@ -1,0 +1,15 @@
+RouteBeacon RB-200 User Manual
+
+The RouteBeacon RB-200 is a vehicle tracker that reports position, speed and door-open events for delivery vans.
+
+Installation. Connect the red wire to the 12 V constant supply, the black wire to ground and the orange wire to the ignition line. Mount the unit behind the dashboard, away from metal panels.
+
+Power. The RB-200 accepts 9 to 36 V DC. It has an internal backup battery that keeps it running for up to 6 hours after the vehicle supply is cut.
+
+LED indicators. A steady green LED means the unit has a satellite fix. A blinking blue LED means it is connected to the cellular network. A solid red LED means a fault.
+
+Reporting interval. By default the unit reports its position every 30 seconds while driving and every 10 minutes while parked. The interval can be changed in the portal between 5 seconds and 1 hour.
+
+Sensors. The unit supports one door sensor and one temperature probe. The temperature probe measures from -30 to 70 degrees Celsius.
+
+Memory. If the cellular network is lost, the unit stores up to 5,000 position records and sends them when the connection returns.

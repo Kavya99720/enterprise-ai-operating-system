@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.execution import Execution
@@ -78,3 +78,14 @@ def update_execution(
     db.refresh(execution)
 
     return execution
+
+
+def count_executions(
+    db: Session,
+    task_id: int,
+) -> int:
+    statement = select(func.count(Execution.id)).where(
+        Execution.task_id == task_id
+    )
+
+    return db.scalar(statement) or 0

@@ -1,0 +1,26 @@
+{
+  "split": "heldout",
+  "note": "Fictional tasks. Run once at the end with no tuning afterwards. Labels are by human judgement, not produced by running the router.",
+  "tasks": [
+    {"id": "RH01", "title": "Find out what the documents say about sick leave certificates", "description": "", "label": "research"},
+    {"id": "RH02", "title": "Research which competitors offer temperature probes for vans", "description": "", "label": "research"},
+    {"id": "RH03", "title": "Look up the warranty terms for accessories", "description": "Use the knowledge base.", "label": "research"},
+    {"id": "RH04", "title": "Investigate the causes of repeated account lockouts", "description": "Use the IT documents.", "label": "research"},
+    {"id": "RH05", "title": "Retrieve the retention periods from the uploaded documents", "description": "", "label": "research"},
+    {"id": "RH06", "title": "Which sources describe the escalation path for outages?", "description": "", "label": "research"},
+    {"id": "RH07", "title": "Analyze what our uploaded documents say about working abroad", "description": "", "label": "research", "ambiguous": true, "note": "Contains 'analyze' (execution wording), but the need is a document lookup."},
+    {"id": "RH08", "title": "Plan the rollout of multi-factor authentication to all staff", "description": "", "label": "planner"},
+    {"id": "RH09", "title": "Create a roadmap for the next two quarters of fleet upgrades", "description": "", "label": "planner"},
+    {"id": "RH10", "title": "Define the workflow for handling a Severity 1 incident", "description": "", "label": "planner"},
+    {"id": "RH11", "title": "Give me actionable next steps to reduce warranty returns", "description": "", "label": "planner"},
+    {"id": "RH12", "title": "Prepare a strategy for opening a second depot", "description": "", "label": "planner"},
+    {"id": "RH13", "title": "Decompose the quarterly restore test into assignable tasks", "description": "", "label": "planner"},
+    {"id": "RH14", "title": "Research and then plan the new warehouse layout", "description": "", "label": "planner", "ambiguous": true, "note": "Both research and planning wording; the final deliverable is a plan."},
+    {"id": "RH15", "title": "Summarize the attached quarterly report", "description": "", "label": "execution"},
+    {"id": "RH16", "title": "Calculate the average delivery time from these figures", "description": "", "label": "execution"},
+    {"id": "RH17", "title": "Analyze the customer complaints and group them by theme", "description": "", "label": "execution"},
+    {"id": "RH18", "title": "Process the list of expense claims and flag duplicates", "description": "", "label": "execution"},
+    {"id": "RH19", "title": "Translate this notice into French", "description": "", "label": "execution", "ambiguous": true, "note": "No routing keyword at all; general work the execution agent is the default for."},
+    {"id": "RH20", "title": "Summarize the plan for the depot opening", "description": "", "label": "research", "ambiguous": true, "note": "Contains 'plan', but the work is summarizing an existing plan."}
+  ]
+}
