@@ -1,0 +1,13 @@
+Brightwater Logistics Ltd - Backup and Restore Runbook (IT-455)
+
+Schedule. The production database is backed up in full every night at 02:00 UTC, with incremental backups every 4 hours. File shares are backed up nightly at 03:30 UTC.
+
+Retention. Nightly backups are kept for 35 days. Monthly backups, taken on the first day of the month, are kept for 12 months.
+
+Storage. Backups are copied to a second region, Rotterdam, and encrypted with keys held in the key vault.
+
+Restore tests. A test restore is performed on the first Monday of every quarter. The result is recorded in the restore log.
+
+Recovery targets. The recovery point objective is 4 hours and the recovery time objective is 8 hours for the dispatch system.
+
+Requesting a restore. Open a ticket in the Service Desk with the category Restore. Restores of production data need approval from the data owner.

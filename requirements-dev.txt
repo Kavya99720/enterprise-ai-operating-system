@@ -1,0 +1,7 @@
+# Test dependencies. Versions were taken from the same environment as
+# requirements.txt.
+-r requirements.txt
+
+pytest==9.2.0
+# Required by fastapi.testclient.TestClient.
+httpx==0.29.0

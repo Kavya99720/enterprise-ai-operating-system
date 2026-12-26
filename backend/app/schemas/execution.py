@@ -20,6 +20,18 @@ class ExecutionResponse(BaseModel):
     completed_at: datetime | None
 
 
+class SourceReference(BaseModel):
+    """A retrieved chunk used as context, with its similarity score.
+
+    Returned only in the run response; it is not stored.
+    """
+
+    source: int
+    document_id: int | None = None
+    chunk_index: int | None = None
+    score: float
+
+
 class ExecutionRunResponse(BaseModel):
     success: bool
     message: str
@@ -32,6 +44,7 @@ class ExecutionRunResponse(BaseModel):
     result: str | None = None
     started_at: datetime | None = None
     completed_at: datetime | None = None
+    sources: list[SourceReference] | None = None
 
 
 class ExecutionListResponse(BaseModel):

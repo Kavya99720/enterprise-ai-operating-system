@@ -1,647 +1,177 @@
 # Enterprise AI Operating System
 
-> A production-oriented AI application architecture for enterprise task automation, multi-agent orchestration, LLM execution, document intelligence, and Retrieval-Augmented Generation (RAG).
+[![CI](https://github.com/Kavya99720/enterprise-ai-operating-system/actions/workflows/ci.yml/badge.svg)](https://github.com/Kavya99720/enterprise-ai-operating-system/actions/workflows/ci.yml)
 
-[![Python](https://img.shields.io/badge/Python-3.13+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-API%20Backend-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-Frontend-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![RAG](https://img.shields.io/badge/AI-RAG%20Pipeline-purple)]()
-[![Tests](https://img.shields.io/badge/Tests-Pytest-orange?logo=pytest)]()
+A portfolio project: a FastAPI + React app for creating tasks, assigning them
+to "agents", running them through an LLM, and answering questions from
+uploaded documents (retrieval-augmented generation, RAG). It is built to be
+run locally and read, not deployed.
 
----
+CI status: the workflow file exists but has **not yet run**; the badge shows
+nothing until it does.
 
-## Overview
+## What it does
 
-The **Enterprise AI Operating System** is an AI application platform designed to demonstrate how modern enterprise AI systems can be structured beyond a simple chatbot.
+- **Tasks and agents**: CRUD over a PostgreSQL database.
+- **Agent selection**: a task is routed to an agent by keyword matching
+  (see [ARCHITECTURE.md](ARCHITECTURE.md#agent-selection)). It is not a
+  learned or semantic router.
+- **Execution**: running a task builds a prompt, calls the configured LLM
+  provider (`mock` by default, `groq` supported, `openai` untested) and
+  records an execution with its result. Failed executions can be retried up
+  to 3 times.
+- **Documents and RAG**: upload TXT, PDF or DOCX; text is split into chunks,
+  embedded with `BAAI/bge-small-en-v1.5` (fastembed), and the most similar
+  chunks are put into the prompt as context.
+- **Frontend**: one React page (Vite) for tasks, agents, executions,
+  documents and a question box.
 
-The platform combines:
+## Limitations (read before relying on anything)
 
-- Task management
-- Capability-based agent selection
-- Multi-agent execution
-- LLM provider abstraction
-- Execution tracking
-- Retry handling
-- Enterprise document ingestion
-- Document chunking
-- Semantic retrieval
-- Embeddings
-- Retrieval-Augmented Generation (RAG)
-- PostgreSQL persistence
-- React frontend
-- Automated testing
+- **No user accounts.** One shared `X-API-Key` header. A key placed in the
+  frontend build (`VITE_API_KEY`) is visible to anyone who can load the page,
+  so this is for local use only. The backend refuses to start unless
+  `API_KEY` is set or `ALLOW_NO_AUTH=true`.
+- **Only trusted users** should create tasks and agents; their text goes into
+  prompts unchecked.
+- **Prompt injection is reduced, not solved.** Retrieved text is wrapped in
+  delimiters, labelled as data rather than instructions, and delimiter
+  lookalikes are escaped. A model can still be talked into ignoring this.
+  `eval/run_injection_check.py` is a small smoke test.
+- **Retrieval does not scale.** Every chunk embedding is loaded and compared
+  in a Python loop; embeddings are stored in a JSON column. Fine for dozens of
+  documents, not for thousands. There is no pgvector.
+- **Routing is keyword matching** with a fixed priority (planner, then
+  research, then execution) and a silent-by-default fallback to the execution
+  agent (it is logged).
+- **The keyword router fails on phrasing it has no keyword for** and falls back
+  to the execution agent. On the held-out set, "Find out what the documents say
+  about sick leave certificates" should have gone to research and did not.
+- **Little has been measured.** Retrieval and routing were evaluated on small
+  fictional sets with no LLM (see [Evaluation](#evaluation)). Answer quality has
+  not been measured, and the optional injection check has not been run.
+- A task left in `running` by a crashed process stays `running`; there is no
+  timeout recovery.
+- Uploads are limited (10 MB, 200 PDF pages, 1,000,000 characters) but the web
+  framework may spool an upload to a temporary file before the limit applies.
+- The Docker files and CI workflow have never been run.
 
-The core objective is to create a modular architecture where AI capabilities can evolve independently without tightly coupling the application to a single model, agent, or workflow.
+## Quickstart (Windows, PowerShell)
 
----
+Prerequisites: Python 3.13, PostgreSQL, Node.js (current LTS), Git.
 
-# Why This Project?
+```powershell
+# 1. Virtual environment and dependencies (from the repository root)
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
 
-Many AI applications follow a simple architecture:
+# 2. Two databases: your app database and a throwaway test database
+psql -U postgres -c "CREATE DATABASE enterprise_ai_os;"
+psql -U postgres -c "CREATE DATABASE enterprise_ai_os_test;"
+
+# 3. Configuration: copy the example, then edit the copy
+Copy-Item .env.example .env       # set passwords, API_KEY, TEST_DATABASE_URL
+# A password containing @ or other special characters must be URL-encoded in
+# the database URLs (for example @ becomes %40). The driver is psycopg 3;
+# a plain postgresql:// URL is accepted and uses it.
+
+# 4. Schema for the app database
+alembic upgrade head
+
+# 5. Backend (http://127.0.0.1:8000, docs at /docs)
+$env:PYTHONPATH = "backend"
+uvicorn backend.main:app --reload
+```
+
+Frontend, in a second terminal:
+
+```powershell
+cd frontend
+Copy-Item .env.example .env.local   # VITE_API_KEY must equal the backend API_KEY
+npm install
+npm run dev                          # http://localhost:5173
+```
+
+`LLM_PROVIDER=mock` (the default) returns a short placeholder labelled
+`[MOCK LLM]`. Set `LLM_PROVIDER=groq` and `GROQ_API_KEY` for real answers.
+
+## Tests
+
+```powershell
+python -m pytest
+```
+
+The tests **delete all data** in the database named by `TEST_DATABASE_URL`.
+They refuse to run unless that variable is set, differs from `DATABASE_URL`,
+and its database name ends in `_test`. The application is pointed at the test
+database for the whole run, and the schema is built with `alembic upgrade
+head`. Tests use the mock LLM and a fake embedding model, so they need no
+network or API keys. Test results are not recorded in this repository.
+
+## Evaluation
+
+A small retrieval and routing evaluation on fictional data, with a
+development split and a held-out split, is in [eval/](eval/README.md). The data
+is fictional, no LLM is used, the corpus is 15 chunks, and each split has only
+20 questions and 20 tasks. The cutoff was chosen on the development split, and
+the held-out split was run once with it. Full reports:
+[dev](eval/results/dev.md), [held-out](eval/results/heldout.md).
+
+Retrieval, with the bge query prefix:
+
+| metric | dev | held-out |
+|---|---|---|
+| hit@1 | 15/16 (94%) | 13/16 (81%) |
+| hit@3 | 16/16 (100%) | 16/16 (100%) |
+| hit@5 | 16/16 (100%) | 16/16 (100%) |
+| MRR (top 5) | 0.958 | 0.906 |
+| random baseline hit@1 | 1.1/16 (7%) | 0.9/16 (6%) |
+| random baseline hit@3 | 3.4/16 (21%) | 3.0/16 (19%) |
+| random baseline MRR | 0.158 | 0.141 |
+| unanswerable questions refused by the 0.53 cutoff | 2/4 (50%) | 1/4 (25%) |
+
+The cutoff is a **weak guard**. For unanswerable questions that get past it, the
+prompt instruction does the real work, and that has **not been measured**.
+
+Routing:
+
+| metric | dev | held-out |
+|---|---|---|
+| keyword router accuracy | 19/20 (95%) | 18/20 (90%) |
+| baseline: always route to execution | 6/20 (30%) | 5/20 (25%) |
+
+The two held-out misses:
+
+- **RH01**, "Find out what the documents say about sick leave certificates": a
+  real keyword-router failure. No keyword matched, so it fell back to execution.
+- **RH20**, "Summarize the plan for the depot opening": marked ambiguous. Its
+  label was changed from execution to research before the run, for consistency,
+  and the router still got it wrong.
+
+The router was not changed after seeing the held-out result. The reasons for the
+retrieval settings are in
+[eval/results/decisions.md](eval/results/decisions.md).
+
+The optional injection check (`eval/run_injection_check.py`) has **not been
+run**.
+
+## Docker (not yet run)
+
+`Dockerfile`, `frontend/Dockerfile` and `docker-compose.yml` start the
+backend, frontend and their own PostgreSQL container. They have never been
+built or started. See the comments at the top of `docker-compose.yml`.
+
+## Repository layout
 
 ```text
-User
-  ↓
-Prompt
-  ↓
-LLM
-  ↓
-Response
-That approach becomes difficult to manage when an application needs:
-
-Multiple specialized agents
-Persistent task execution
-Different LLM providers
-Enterprise documents
-Grounded responses
-Execution history
-Retry handling
-Testable business logic
-A maintainable backend architecture
-
-This project explores a more structured architecture:
-                         ┌──────────────────────┐
-                         │     React Frontend   │
-                         └──────────┬───────────┘
-                                    │
-                                    ▼
-                         ┌──────────────────────┐
-                         │    FastAPI Backend   │
-                         └──────────┬───────────┘
-                                    │
-                ┌───────────────────┼───────────────────┐
-                ▼                   ▼                   ▼
-        ┌──────────────┐    ┌──────────────┐    ┌──────────────┐
-        │ Task System  │    │ Agent System │    │ Document     │
-        │              │    │              │    │ Intelligence │
-        └──────┬───────┘    └──────┬───────┘    └──────┬───────┘
-               │                   │                   │
-               │                   ▼                   ▼
-               │            ┌──────────────┐    ┌──────────────┐
-               │            │ Agent Runner │    │ RAG Pipeline │
-               │            └──────┬───────┘    └──────┬───────┘
-               │                   │                   │
-               └───────────────────┼───────────────────┘
-                                   ▼
-                         ┌──────────────────────┐
-                         │    LLM Provider     │
-                         │ Groq / OpenAI / Mock│
-                         └──────────┬───────────┘
-                                    │
-                                    ▼
-                         ┌──────────────────────┐
-                         │     PostgreSQL       │
-                         └──────────────────────┘
-Key Capabilities
-1. Task Management
-
-The platform provides an API-driven task system.
-
-Tasks can be:
-
-Created
-Retrieved
-Assigned to agents
-Executed
-Tracked through execution records
-
-The task layer provides the entry point for AI-powered workflows.
-
-2. Capability-Based Agent Selection
-
-The platform contains an agent-selection service that evaluates available agents and their capabilities against the requested task.
-Example:
-Task
- │
- ▼
-Agent Selector
- │
- ├── Planner Agent
- ├── Execution Agent
- └── Research Agent
- │
- ▼
-Best Matching Agent
-This creates a foundation for specialized AI workers instead of relying on a single general-purpose agent.
-3. Multi-Agent Execution
-
-The execution pipeline separates task management from AI execution.
-Task
-  ↓
-Agent Selection
-  ↓
-Selected Agent
-  ↓
-Agent Runner
-  ↓
-LLM Provider
-  ↓
-Result
-  ↓
-Execution Record
-Execution records contain information such as:
-
-Task
-Agent
-Execution status
-Result
-Start timestamp
-Completion timestamp
-
-The architecture also supports retry handling.
-
-4. LLM Provider Abstraction
-
-The AI engine is intentionally separated from individual LLM providers.
-
-Current provider architecture includes:
-                 Provider Factory
-                       │
-          ┌──────  ┼────────────┐
-          ▼            ▼            ▼
-        Mock         Groq         OpenAI
-This design allows the application to change or add LLM providers without rewriting the core execution system.
-
-5. Retrieval-Augmented Generation
-
-The project implements a document-grounded RAG pipeline.
-             Document
-                 │
-                 ▼
-          Text Extraction
-                 │
-                 ▼
-             Chunking
-                 │
-                 ▼
-        Embedding Generation
-                 │
-                 ▼
-        PostgreSQL Persistence
-                 │
-                 │
-User Query ──────┘
-     │
-     ▼
-Query Embedding
-     │
-     ▼
-Cosine Similarity Retrieval
-     │
-     ▼
-Top-K Relevant Chunks
-     │
-     ▼
-Context Assembly
-     │
-     ▼
-Grounded Prompt
-     │
-     ▼
-       LLM
-     │
-     ▼
-AI Response
-The RAG pipeline is designed to ground responses in retrieved enterprise document context.
-
-When the available context is insufficient, the prompting strategy instructs the model not to invent unsupported information.
-6. Document Intelligence
-
-The document subsystem supports enterprise document processing.
-
-Supported formats include:
-
-TXT
-PDF
-DOCX
-
-Processing flow:
-
-Upload
-  ↓
-File Validation
-  ↓
-File Storage
-  ↓
-Text Extraction
-  ↓
-Chunking
-  ↓
-Embedding Generation
-  ↓
-Persistence
-  ↓
-Retrieval
-7. Embedding and Retrieval Architecture
-
-The project uses:
-
-Embedding model
-
-BAAI/bge-small-en-v1.5
-
-Embedding dimension
-
-384
-
-Embeddings are persisted with document chunks in PostgreSQL.
-
-Similarity retrieval is implemented using cosine similarity.
-
-This implementation intentionally avoids requiring pgvector, making the current system easier to run in a standard PostgreSQL environment.
-
-Architecture
-
-The backend follows a layered architecture:
-
-API Layer
-    ↓
-Service Layer
-    ↓
-Repository Layer
-    ↓
-SQLAlchemy Models
-
-    ↓
-PostgreSQL
-
-API Layer
-
-Responsible for:
-
-HTTP endpoints
-Request handling
-Response serialization
-API routing
-Service Layer
-
-Contains application/business logic such as:
-
-Task management
-Agent selection
-Agent execution
-Document processing
-Embedding generation
-Retrieval
-RAG context construction
-Repository Layer
-
-Provides database access abstraction for:
-
-Tasks
-Agents
-Executions
-Documents
-Document chunks
-Model Layer
-
-Uses SQLAlchemy models to represent persistent entities.
-
-
-Technology Stack
-
-| Layer           | Technology             |
-| --------------- | ---------------------- |
-| Frontend        | React + Vite           |
-| Backend         | FastAPI                |
-| Language        | Python                 |
-| Database        | PostgreSQL             |
-| ORM             | SQLAlchemy             |
-| Migrations      | Alembic                |
-| AI Providers    | Groq / OpenAI / Mock   |
-| Embeddings      | FastEmbed              |
-| Embedding Model | BAAI/bge-small-en-v1.5 |
-| Retrieval       | Cosine Similarity      |
-| AI Architecture | RAG + Multi-Agent      |
-| Testing         | Pytest                 |
-| Version Control | Git + GitHub           |
-
-Project Structure
-
-enterprise-ai-operating-system/
-│
-├── backend/
-│   │
-│   ├── main.py
-│   │
-│   ├── app/
-│   │   │
-│   │   ├── agents/
-│   │   │   ├── agent_runner.py
-│   │   │   └── providers/
-│   │   │       ├── base.py
-│   │   │       ├── factory.py
-│   │   │       ├── groq.py
-│   │   │       ├── mock.py
-│   │   │       ├── openai.py
-│   │   │       └── registry.py
-│   │   │
-│   │   ├── api/
-│   │   │   └── v1/
-│   │   │
-│   │   ├── core/
-│   │   │
-│   │   ├── models/
-│   │   │
-│   │   ├── repositories/
-│   │   │
-│   │   ├── schemas/
-│   │   │
-│   │   ├── services/
-│   │   │   ├── agent_selector.py
-│   │   │   ├── execution_service.py
-│   │   │   ├── embedding_service.py
-│   │   │   ├── rag_service.py
-│   │   │   └── retrieval_service.py
-│   │   │
-│   │   └── utils/
-│   │
-│   ├── alembic/
-│   │   └── versions/
-│   │
-│   ├── storage/
-│   │   └── documents/
-│   │
-│   └── tests/
-│
-├── frontend/
-│   ├── src/
-│   │   ├── App.jsx
-│   │   ├── App.css
-│   │   ├── index.css
-│   │   └── main.jsx
-│   ├── package.json
-│   └── vite.config.js
-│
-├── .env.example
-├── .gitignore
-├── ARCHITECTURE.md
-├── PROJECT_PLAN.md
-└── README.md
-
-Local Development
-Prerequisites
-
-Before running the project, install:
-
-Python 3.11+
-Node.js
-PostgreSQL
-Git
-
-1 A PostgreSQL database is required for the backend.
-
- 
-  Backend Configuration
-
-  Create a local .env file using .env.example as the template.
-
-  Example configuration structure:
-
-
-  DATABASE_URL=your_postgresql_connection_string
-
-  LLM_PROVIDER=groq
-
-  GROQ_API_KEY=your_groq_api_key
-
-  GROQ_MODEL=openai/gpt-oss-20b
-
-  ENVIRONMENT=development
-  
-Never commit your real .env file or API keys to GitHub.
-
-
-
-2 Backend Setup
-
-  From the repository root:
-  
-  python -m venv venv
-  
-  Activate the environment:
-   
-  .\venv\Scripts\Activate.ps1
-  
-   Install the project's backend dependencies according to the dependency configuration      included in the repository.
-
-  Set the Python path:
-
-  $env:PYTHONPATH="backend"
-
-
-  Run database migrations:
-   
-  alembic -c backend\alembic.ini upgrade head
- 
-  Start the backend:
-
-  uvicorn backend.main:app --reload
-   
-  Backend:
-
-   http://127.0.0.1:8000
-
-  Swagger API documentation:
-
-  http://127.0.0.1:8000/docs
-
-3  Frontend Setup
-
-   Open a second terminal.
-
-   cd frontend
-   
-   Install dependencies:
-   
-    npm install
-
-    Start the frontend:
-
-   npm run dev
-
-  Frontend:
-
-  http://localhost:5173
-
-4  Running Tests
-
-   From the project root:
-
-   $env:PYTHONPATH="backend"
-   pytest -v
-
-  The test suite covers important components including:
-
-  Agent runner
-  Agent selection
-  API integration
-  Execution service
-  Provider factory
-  Document chunking
-  Document service
-  RAG service
-  Retrieval service
-
-5  Database Migrations
-
-  Alembic manages database schema changes.
-
-  Create a migration:
-
-  alembic -c backend\alembic.ini revision --autogenerate -m "migration message"
-
-  Apply migrations:
-  
-  alembic -c backend\alembic.ini upgrade head
-
-
-6 Security
-
-The project follows environment-based configuration for sensitive credentials.
-
-Never commit:
-
-.env
-API keys
-Database passwords
-Private credentials
-
-The repository should contain safe configuration examples through .env.example.
-
- Engineering Principles
-
-The project is designed around several engineering principles:
-
-Modularity
-
-AI providers, agents, services, repositories, and API layers are separated.
-
-Extensibility
-
-New agents and LLM providers can be added without redesigning the entire application.
-
-Testability
-
-Core business logic is separated into services that can be tested independently.
-
-Persistence
-
-Tasks, agents, executions, documents, and document chunks are persisted rather than existing only in memory.
-
-Grounded AI
-
-RAG retrieval provides relevant enterprise context before generating document-based answers.
-
-Separation of Concerns
-
-The application separates:
-
-API
- ↓
-Business Logic
- ↓
-Data Access
- ↓
-Database
-
-
-
-Current Implementation
-Implemented
-FastAPI backend
-React frontend
-PostgreSQL persistence
-SQLAlchemy ORM
-Alembic migrations
-Task CRUD
-Agent CRUD
-Capability-based agent selection
-Multi-agent execution
-Execution persistence
-Execution retrieval
-Retry handling
-LLM provider abstraction
-Mock provider
-Groq provider
-OpenAI provider architecture
-Document upload
-File validation
-Document storage
-TXT/PDF/DOCX extraction
-Document chunking
-Chunk overlap
-FastEmbed embeddings
-384-dimensional embeddings
-PostgreSQL embedding persistence
-Cosine similarity retrieval
-RAG context construction
-RAG prompting
-Automated tests
-Roadmap
-
-The architecture is designed to support future improvements such as:
-
-Authentication
-Authorization
-Role-based access control
-Conversation management
-Persistent AI chat sessions
-Advanced agent planning
-Agent-to-agent collaboration
-Streaming LLM responses
-Production vector databases
-Background job processing
-Observability
-Metrics
-Structured logging
-Docker deployment
-CI/CD
-Cloud deployment
-Production security hardening
-What This Project Demonstrates
-
-This project demonstrates practical experience with: 
-
-
-Backend Engineering
-        +
-Database Engineering
-        +
-AI Engineering
-        +
-RAG Systems
-        +
-Multi-Agent Systems
-        +
-LLM Integration
-        +
-API Design
-        +
-Testing
-        +
-Frontend Integration
-
-
-
-It is intended to demonstrate how AI capabilities can be integrated into a maintainable software system rather than implemented as an isolated chatbot.
-
-Author
-
-KavyaShree CV
-
-AI / ML Engineer | Generative AI | RAG | Multi-Agent Systems | Data Science
-
-License
-
-This project is currently intended as a portfolio and learning project.
-
-⭐ If you find this project interesting
-
-Feel free to explore the architecture, API implementation, AI orchestration, and RAG pipeline.
-
-
-
-  
-   
+backend/app/   api/ (routes), services/, repositories/, models/, schemas/,
+               agents/ (LLM providers), core/ (config, auth, db safety), utils/
+backend/alembic/   migrations (alembic.ini is in the repository root)
+backend/tests/     pytest suite
+frontend/          React + Vite app
+eval/              evaluation data and scripts
+```
+
+More detail: [ARCHITECTURE.md](ARCHITECTURE.md). Original planning notes:
+[PROJECT_PLAN.md](PROJECT_PLAN.md) (a plan, not a description of the code).

@@ -1,0 +1,13 @@
+Brightwater Logistics Ltd - Incident Response Runbook (IT-410)
+
+Severity levels. Severity 1 means a full outage of the dispatch system or a confirmed data breach. Severity 2 means a major feature is down for many users. Severity 3 means a minor fault with a workaround.
+
+Response times. Severity 1 incidents must be acknowledged within 15 minutes and updated every 30 minutes. Severity 2 incidents are acknowledged within 1 hour. Severity 3 incidents are handled on the next business day.
+
+Roles. The first engineer to acknowledge becomes the incident commander. The commander opens a chat channel named after the date and a short incident name, and assigns a communications lead.
+
+Communication. The communications lead posts customer-facing updates on the status page. Internal updates go to the operations status channel.
+
+Escalation. If a Severity 1 incident is not resolved within 2 hours, the commander pages the Head of Engineering.
+
+After the incident. A written post-incident review is due within 5 working days and is shared without assigning blame to individuals.

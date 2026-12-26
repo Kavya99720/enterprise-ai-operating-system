@@ -1,0 +1,26 @@
+{
+  "split": "heldout",
+  "note": "Fictional data. Run once at the end with no tuning afterwards. key_phrase must appear verbatim (ignoring case and whitespace) in one of the documents; null means unanswerable.",
+  "questions": [
+    {"id": "H01", "question": "How many weeks of paid leave do secondary caregivers get?", "key_phrase": "Secondary caregivers receive 6 weeks"},
+    {"id": "H02", "question": "How far ahead must a long absence be requested?", "key_phrase": "at least 10 working days before"},
+    {"id": "H03", "question": "By which date must carried-over leave be used?", "key_phrase": "used by 31 March"},
+    {"id": "H04", "question": "How many days per week can eligible staff work from home?", "key_phrase": "up to 3 days per week"},
+    {"id": "H05", "question": "How many days a year can I work from another country?", "key_phrase": "limited to 15 working days"},
+    {"id": "H06", "question": "What is the reimbursement rate for using a private car?", "key_phrase": "0.42 euros per kilometre"},
+    {"id": "H07", "question": "Within how many days must an expense claim be submitted?", "key_phrase": "within 30 days of the purchase"},
+    {"id": "H08", "question": "Are text message codes accepted for multi-factor login?", "key_phrase": "SMS codes are not allowed"},
+    {"id": "H09", "question": "When is system access removed for someone who leaves?", "key_phrase": "17:00 on the last working day"},
+    {"id": "H10", "question": "Who becomes the incident commander?", "key_phrase": "The first engineer to acknowledge becomes the incident commander"},
+    {"id": "H11", "question": "How often is a test restore performed?", "key_phrase": "first Monday of every quarter"},
+    {"id": "H12", "question": "What is the recovery time objective for the dispatch system?", "key_phrase": "recovery time objective is 8 hours"},
+    {"id": "H13", "question": "How often does the tracker report its location while the van is parked?", "key_phrase": "every 10 minutes while parked"},
+    {"id": "H14", "question": "How many position records can the device store while offline?", "key_phrase": "up to 5,000 position records"},
+    {"id": "H15", "question": "What should I do if the tracker shows a solid red light?", "key_phrase": "Power the unit off by removing the fuse for 30 seconds"},
+    {"id": "H16", "question": "How long is a return authorisation number valid?", "key_phrase": "valid for 14 days"},
+    {"id": "H17", "question": "What is the cash maternity bonus?", "key_phrase": null},
+    {"id": "H18", "question": "Does the RB-200 support a camera accessory?", "key_phrase": null},
+    {"id": "H19", "question": "Which manufacturer supplies the company laptops?", "key_phrase": null},
+    {"id": "H20", "question": "What is the dress code for client meetings?", "key_phrase": null}
+  ]
+}

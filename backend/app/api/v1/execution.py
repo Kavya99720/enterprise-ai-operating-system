@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -14,6 +16,16 @@ router = APIRouter(
     prefix="/execution",
     tags=["Execution"],
 )
+
+
+def _failed_run_response(result: dict) -> JSONResponse:
+    """HTTP 500 whose body is the execution record (sanitised message)."""
+    body = ExecutionRunResponse(**result)
+
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content=jsonable_encoder(body),
+    )
 
 
 @router.post(
@@ -38,10 +50,7 @@ def execute_task(
 
     if result.get("success") is False:
         if result.get("status") == "failed":
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=result["message"],
-            )
+            return _failed_run_response(result)
 
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -72,6 +81,12 @@ def retry_execution(
         )
 
     if result.get("success") is False:
+        if (
+            result.get("status") == "failed"
+            and result.get("agent_id") is not None
+        ):
+            return _failed_run_response(result)
+
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=result["message"],

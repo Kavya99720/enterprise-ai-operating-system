@@ -1,0 +1,26 @@
+{
+  "split": "dev",
+  "note": "Fictional data. key_phrase must appear verbatim (ignoring case and whitespace) in one of the documents; null means the question is unanswerable from the documents.",
+  "questions": [
+    {"id": "D01", "question": "How many days of paid annual leave does a full-time employee get?", "key_phrase": "24 days of paid annual leave"},
+    {"id": "D02", "question": "What is the maximum number of unused leave days I can carry over?", "key_phrase": "Up to 5 unused days"},
+    {"id": "D03", "question": "From which day of sickness do I need a doctor's note?", "key_phrase": "from the third consecutive sick day"},
+    {"id": "D04", "question": "On which weekdays must teams be in the office?", "key_phrase": "Tuesday and Thursday are anchor days"},
+    {"id": "D05", "question": "How much is the one-time home office allowance?", "key_phrase": "350 euros"},
+    {"id": "D06", "question": "What is the nightly hotel limit in Zurich?", "key_phrase": "190 euros in Zurich"},
+    {"id": "D07", "question": "How long must a password be?", "key_phrase": "at least 14 characters"},
+    {"id": "D08", "question": "How many failed logins lock an account?", "key_phrase": "Five failed sign-in attempts"},
+    {"id": "D09", "question": "How quickly must a Severity 1 incident be acknowledged?", "key_phrase": "acknowledged within 15 minutes"},
+    {"id": "D10", "question": "When does the nightly database backup run?", "key_phrase": "every night at 02:00 UTC"},
+    {"id": "D11", "question": "How long are nightly backups retained?", "key_phrase": "kept for 35 days"},
+    {"id": "D12", "question": "What range of supply voltage does the RB-200 accept?", "key_phrase": "9 to 36 V DC"},
+    {"id": "D13", "question": "What does a blinking blue light on the tracker mean?", "key_phrase": "A blinking blue LED means it is connected to the cellular network"},
+    {"id": "D14", "question": "How long must the reset pin be held for a factory reset?", "key_phrase": "Hold the reset pin for 12 seconds"},
+    {"id": "D15", "question": "How long is the warranty on the main unit?", "key_phrase": "24-month warranty"},
+    {"id": "D16", "question": "Within how many days can an unused device be returned for a refund?", "key_phrase": "within 30 days of delivery"},
+    {"id": "D17", "question": "What dental insurance plan does the company offer?", "key_phrase": null},
+    {"id": "D18", "question": "Are pets allowed in the office?", "key_phrase": null},
+    {"id": "D19", "question": "How many satellites can the RB-200 track at the same time?", "key_phrase": null},
+    {"id": "D20", "question": "Who is the current Head of Engineering?", "key_phrase": null}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "split": "dev",
+  "note": "Fictional tasks. Labels are by human judgement of what the task is mainly asking for (research = look things up; planner = produce a plan; execution = do or process something). They were NOT produced by running the router. Items marked ambiguous are deliberately hard; see note.",
+  "tasks": [
+    {"id": "RD01", "title": "Find what our uploaded documents say about parental leave", "description": "Look up the policy in the knowledge base.", "label": "research"},
+    {"id": "RD02", "title": "Research the main competitors of RouteBeacon", "description": "List who they are and what they offer, with sources.", "label": "research"},
+    {"id": "RD03", "title": "Investigate why delivery vans lose GPS signal", "description": "Gather information from the troubleshooting documents.", "label": "research"},
+    {"id": "RD04", "title": "Look up the backup retention rules", "description": "", "label": "research"},
+    {"id": "RD05", "title": "What does the knowledge base say about hotel limits?", "description": "Check the expenses documents.", "label": "research"},
+    {"id": "RD06", "title": "Find information about remote work eligibility", "description": "We need the rules for new joiners.", "label": "research"},
+    {"id": "RD07", "title": "Summarize what the uploaded documents say about incident severity levels", "description": "", "label": "research", "ambiguous": true, "note": "Contains 'summarize' (execution wording), but the need is a lookup in documents."},
+    {"id": "RD08", "title": "Create a project plan for rolling out new trackers to 40 vans", "description": "", "label": "planner"},
+    {"id": "RD09", "title": "Draft a roadmap for moving file shares to a new backup system", "description": "", "label": "planner"},
+    {"id": "RD10", "title": "Break the office move into a step by step plan", "description": "", "label": "planner"},
+    {"id": "RD11", "title": "Design a workflow for approving large expense claims", "description": "Claims above 200 euros need two approvals.", "label": "planner"},
+    {"id": "RD12", "title": "Outline next steps for improving onboarding", "description": "", "label": "planner"},
+    {"id": "RD13", "title": "Decompose the annual audit preparation into tasks", "description": "", "label": "planner"},
+    {"id": "RD14", "title": "Draft an execution plan for analyzing the supplier sources", "description": "", "label": "planner", "ambiguous": true, "note": "Mixes plan, analyze and sources; the deliverable is a plan."},
+    {"id": "RD15", "title": "Analyze last month's delivery delays", "description": "Identify the three biggest causes from the figures below.", "label": "execution"},
+    {"id": "RD16", "title": "Summarize this meeting transcript", "description": "Keep it under 150 words.", "label": "execution"},
+    {"id": "RD17", "title": "Calculate the total cost of 12 hotel nights at 140 euros", "description": "", "label": "execution"},
+    {"id": "RD18", "title": "Classify these support tickets by urgency", "description": "", "label": "execution"},
+    {"id": "RD19", "title": "Write a polite reply to a customer who received a damaged unit", "description": "", "label": "execution", "ambiguous": true, "note": "No routing keyword at all; general writing work, which the execution agent is the default for."},
+    {"id": "RD20", "title": "Evaluate whether the research findings support the new strategy", "description": "", "label": "execution", "ambiguous": true, "note": "Contains 'research' and 'strategy', but the work is an evaluation of existing findings."}
+  ]
+}

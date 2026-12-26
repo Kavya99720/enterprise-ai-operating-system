@@ -1,163 +1,136 @@
+"""Keyword-based agent routing.
+
+How a task is routed (no machine learning is involved):
+
+1. If the task has an assigned agent that is active, that agent is used.
+2. Otherwise each active agent is scored from keyword/phrase lists matched
+   as whole words against the task title and description:
+     planner agents   130 if a planning phrase matches
+     research agents  120 if a research phrase matches
+     execution agents 100 if an execution phrase matches
+     other agents     capability words found in the task (20 / 5 points)
+   The highest score wins, so the priority order is planner, research,
+   execution when several kinds of phrase appear in the same task. Ties are
+   broken by agent name, then role.
+3. If nothing matches, the first active execution agent (by name) is used
+   as a general-purpose fallback. This fallback is logged.
+"""
+
+import logging
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.agent import Agent
 from app.models.task import Task
+from app.services.agent_roles import (
+    EXECUTION,
+    PLANNER,
+    RESEARCH,
+    agent_type,
+    contains_any,
+    normalize,
+)
 
 
-def _normalize(value: str | None) -> str:
-    if not value:
-        return ""
-
-    return " ".join(
-        value.lower()
-        .replace("-", " ")
-        .replace("_", " ")
-        .split()
-    )
+logger = logging.getLogger(__name__)
 
 
-def _agent_type(agent: Agent) -> str:
-    name = _normalize(agent.name)
-    role = _normalize(agent.role)
-    capabilities = _normalize(agent.capabilities)
+RESEARCH_PHRASES = {
+    "research",
+    "investigate",
+    "investigation",
+    "find information",
+    "look up",
+    "competitor",
+    "competitors",
+    "sources",
+    "uploaded document",
+    "uploaded documents",
+    "knowledge base",
+    "knowledgebase",
+    "rag",
+    "retrieval",
+}
 
-    if (
-        "research" in name
-        or "research" in role
-        or "research" in capabilities
-        or "rag" in capabilities.split()
-    ):
-        return "research"
+PLANNING_PHRASES = {
+    "plan",
+    "planning",
+    "execution plan",
+    "project plan",
+    "workflow",
+    "work flow",
+    "orchestration",
+    "roadmap",
+    "strategy",
+    "step by step plan",
+    "actionable next steps",
+    "next steps",
+    "decompose",
+    "decomposition",
+    "task decomposition",
+}
 
-    if (
-        "planner" in name
-        or "planning" in role
-        or "planning" in capabilities
-        or "workflow" in capabilities
-        or "orchestration" in capabilities
-    ):
-        return "planner"
-
-    if (
-        "execution" in name
-        or "executor" in role
-        or "analysis" in capabilities
-        or "task execution" in capabilities
-        or "summarization" in capabilities
-    ):
-        return "execution"
-
-    return "other"
+EXECUTION_PHRASES = {
+    "analyze",
+    "analyse",
+    "analysis",
+    "execute",
+    "summarize",
+    "summarise",
+    "summary",
+    "calculate",
+    "evaluate",
+    "classify",
+    "process",
+}
 
 
 def _routing_score(
     agent: Agent,
     task_text: str,
 ) -> int:
-    normalized_task = _normalize(task_text)
-    agent_type = _agent_type(agent)
+    normalized_task = normalize(task_text)
+    kind = agent_type(agent)
 
-    research_phrases = {
-        "research",
-        "investigate",
-        "investigation",
-        "find information",
-        "look up",
-        "competitor",
-        "competitors",
-        "sources",
-        "uploaded document",
-        "uploaded documents",
-        "knowledge base",
-        "knowledgebase",
-        "rag",
-        "retrieval",
-    }
-
-    planning_phrases = {
-        "plan",
-        "planning",
-        "execution plan",
-        "project plan",
-        "workflow",
-        "work flow",
-        "orchestration",
-        "roadmap",
-        "strategy",
-        "step by step plan",
-        "actionable next steps",
-        "next steps",
-        "decompose",
-        "decomposition",
-        "task decomposition",
-    }
-
-    execution_phrases = {
-        "analyze",
-        "analyse",
-        "analysis",
-        "execute",
-        "summarize",
-        "summarise",
-        "summary",
-        "calculate",
-        "evaluate",
-        "classify",
-        "process",
-    }
-
-    # Planning intent gets highest priority.
-    # This prevents phrases such as "execution plan"
-    # from incorrectly routing to the execution agent.
-    if agent_type == "planner":
-        if any(
-            phrase in normalized_task
-            for phrase in planning_phrases
-        ):
+    # Planning intent gets the highest priority. This prevents phrases such
+    # as "execution plan" from routing to the execution agent.
+    if kind == PLANNER:
+        if contains_any(normalized_task, PLANNING_PHRASES):
             return 130
 
         return 0
 
-    # Research intent.
-    if agent_type == "research":
-        if any(
-            phrase in normalized_task
-            for phrase in research_phrases
-        ):
+    if kind == RESEARCH:
+        if contains_any(normalized_task, RESEARCH_PHRASES):
             return 120
 
         return 0
 
-    # Execution intent.
-    if agent_type == "execution":
-        if any(
-            phrase in normalized_task
-            for phrase in execution_phrases
-        ):
+    if kind == EXECUTION:
+        if contains_any(normalized_task, EXECUTION_PHRASES):
             return 100
 
         return 0
 
     # Generic capability matching for other/custom agents.
     capabilities = [
-        _normalize(capability)
+        normalize(capability)
         for capability in (agent.capabilities or "").split(",")
         if capability.strip()
     ]
 
+    task_words = set(normalized_task.split())
     score = 0
 
     for capability in capabilities:
-        if capability and capability in normalized_task:
+        if capability and contains_any(normalized_task, {capability}):
             score += 20
 
         capability_tokens = set(capability.split())
 
         if capability_tokens:
-            matched_tokens = capability_tokens.intersection(
-                set(normalized_task.split())
-            )
+            matched_tokens = capability_tokens.intersection(task_words)
             score += len(matched_tokens) * 5
 
     return score
@@ -217,27 +190,41 @@ def select_agent(
 
         matching_agents.sort(
             key=lambda agent: (
-                _normalize(agent.name),
-                _normalize(agent.role),
+                normalize(agent.name),
+                normalize(agent.role),
             )
         )
 
         return matching_agents[0]
 
-    # Safe general-purpose fallback.
+    # General-purpose fallback.
     execution_agents = [
         agent
         for agent in agents
-        if _agent_type(agent) == "execution"
+        if agent_type(agent) == EXECUTION
     ]
 
     if execution_agents:
         execution_agents.sort(
             key=lambda agent: (
-                _normalize(agent.name),
-                _normalize(agent.role),
+                normalize(agent.name),
+                normalize(agent.role),
             )
         )
+
+        logger.info(
+            "No routing keywords matched task %s; falling back to the "
+            "execution agent (agent id %s).",
+            getattr(task, "id", None),
+            execution_agents[0].id,
+        )
+
         return execution_agents[0]
+
+    logger.info(
+        "No routing keywords matched task %s and no execution agent is "
+        "available.",
+        getattr(task, "id", None),
+    )
 
     return None

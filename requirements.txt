@@ -1,0 +1,27 @@
+# Backend runtime dependencies (direct only).
+# Versions were taken from a working Python 3.13.2 environment on 2026-12-26.
+# Transitive dependencies are resolved by pip.
+#
+# Derived from the imports found in backend/. Four entries are not imported
+# directly but are needed at runtime:
+#   - uvicorn          runs the ASGI application
+#   - python-multipart required by FastAPI for file uploads (UploadFile)
+#   - python-dotenv    used by pydantic-settings to read the .env file
+#   - psycopg[binary]  PostgreSQL driver (psycopg 3) used by SQLAlchemy for
+#                      DATABASE_URL=postgresql+psycopg://... (a bare
+#                      postgresql:// URL is rewritten to this by config.py)
+
+alembic==1.20.1
+fastapi==0.168.5
+fastembed==0.10.0
+groq==1.7.0
+openai==3.76.1
+psycopg[binary]==3.3.11
+pydantic==2.14.4
+pydantic-settings==2.16.4
+pypdf==7.4.2
+python-docx==1.2.0
+python-dotenv==1.2.5
+python-multipart==0.0.37
+SQLAlchemy==2.1.10
+uvicorn==0.58.0

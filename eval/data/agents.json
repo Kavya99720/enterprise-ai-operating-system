@@ -1,0 +1,8 @@
+{
+  "note": "Fictional agent definitions used only by the evaluation. They mirror the three seeded agent types (name, role, capabilities); they are not read from any database.",
+  "agents": [
+    {"id": 1, "name": "Task Planner Agent", "role": "Task Planning", "capabilities": "task, planning, workflow, orchestration", "status": "active", "label": "planner"},
+    {"id": 2, "name": "Task Execution Agent", "role": "General Task Executor", "capabilities": "task execution, analysis, summarization", "status": "active", "label": "execution"},
+    {"id": 3, "name": "Research Agent", "role": "Research", "capabilities": "research, summarization, RAG", "status": "active", "label": "research"}
+  ]
+}
